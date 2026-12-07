@@ -1,8 +1,8 @@
 class VarlatchMenubar < Formula
   desc "Varlatch sessions in the macOS menu bar"
   homepage "https://varlatch.com"
-  url "https://github.com/varlatch/macos-menubar/archive/refs/tags/v0.4.0.tar.gz"
-  sha256 "139de3afd6fd5249a28c75815609b60ad5326b40718afe388c0a046786e9bb65"
+  url "https://github.com/varlatch/macos-menubar/archive/refs/tags/v0.4.1.tar.gz"
+  sha256 "8dbdcbe37c6c22ee0d3a9b8c54040c7a64f59a70df29667a9b38ac6f159cddd0"
   license "Apache-2.0"
   head "https://github.com/varlatch/macos-menubar.git", branch: "main"
 
