@@ -36,7 +36,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          all=$(ls Formula/*.rb | sort)
+          all=$(find Formula -maxdepth 1 -name '*.rb' | sort)
           selected="$all"
           if [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
             changed=$(git diff --name-only "$BASE...HEAD")
