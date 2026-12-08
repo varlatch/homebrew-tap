@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: macos-latest
@@ -20,6 +24,36 @@ jobs:
       HOMEBREW_NO_ENV_HINTS: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+      # On pull requests that only touch Formula/*.rb, audit and build only
+      # those changed formulae (avoiding an 8-minute Swift source build on
+      # varlatch CLI bumps). Push to main, workflow_dispatch, and workflow or
+      # non-formula changes test every formula.
+      - name: Select formulae to test
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all=$(ls Formula/*.rb | sort)
+          selected="$all"
+          if [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
+            changed=$(git diff --name-only "$BASE...HEAD")
+            non_formula=$(printf '%s\n' "$changed" | grep -v '^Formula/.*\.rb$' || true)
+            if [ -n "$changed" ] && [ -z "$non_formula" ]; then
+              present=$(printf '%s\n' "$changed" | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done | sort)
+              if [ -n "$present" ]; then
+                selected="$present"
+              fi
+            fi
+          fi
+          echo "Testing formulae:"
+          echo "$selected"
+          {
+            echo "FORMULAE<<EOF"
+            echo "$selected"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
       # Homebrew reads a prerelease's file name (varlatch-0.50.0-rc.1-...)
       # as version 0.50.0-rc, so a formula pointing at one cannot install.
       - name: varlatch points at a final release
@@ -51,16 +85,19 @@ jobs:
         run: brew style varlatch/tap
       - name: brew audit
         run: |
-          for f in Formula/*.rb; do
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
             brew audit --strict --online "varlatch/tap/$(basename "$f" .rb)"
-          done
+          done <<< "$FORMULAE"
       - name: Install from source
         run: |
-          for f in Formula/*.rb; do
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
             brew install --build-from-source "varlatch/tap/$(basename "$f" .rb)"
-          done
+          done <<< "$FORMULAE"
       - name: brew test
         run: |
-          for f in Formula/*.rb; do
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
             brew test "varlatch/tap/$(basename "$f" .rb)"
-          done
+          done <<< "$FORMULAE"
