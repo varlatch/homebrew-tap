@@ -13,22 +13,22 @@ class Varlatch < Formula
   # Sigstore signature bump-varlatch.yml checks before it changes them.
   on_macos do
     on_arm do
-      url "https://github.com/varlatch/varlatch/releases/download/v0.63.1/varlatch-0.63.1-darwin-arm64"
-      sha256 "79f49e4d4e996e1390a5027a98d4daaf7772e5c1429bcf261fa830ae7b34b49f"
+      url "https://github.com/varlatch/varlatch/releases/download/v0.64.0/varlatch-0.64.0-darwin-arm64"
+      sha256 "bec0b0b7997781672a867bae5b93278896aa384ebc7378b7c6ba589f68af7c01"
     end
     on_intel do
-      url "https://github.com/varlatch/varlatch/releases/download/v0.63.1/varlatch-0.63.1-darwin-amd64"
-      sha256 "877e05c7e6dc2437b79a2ba9918d30a0ff674082e2dcb56020115b84c65dcebc"
+      url "https://github.com/varlatch/varlatch/releases/download/v0.64.0/varlatch-0.64.0-darwin-amd64"
+      sha256 "8d7427775ad30c61890a1bd8664bfafa40c566ac54c58e36c266259939bb4500"
     end
   end
   on_linux do
     on_arm do
-      url "https://github.com/varlatch/varlatch/releases/download/v0.63.1/varlatch-0.63.1-linux-arm64"
-      sha256 "3704a81772b34e5d28f2bd218a3d3c6c52490ada785dedbc402505a23a023ae7"
+      url "https://github.com/varlatch/varlatch/releases/download/v0.64.0/varlatch-0.64.0-linux-arm64"
+      sha256 "0857b52d67607307f6e1782953284ce27a85acab1344a57d21f762a2396c0152"
     end
     on_intel do
-      url "https://github.com/varlatch/varlatch/releases/download/v0.63.1/varlatch-0.63.1-linux-amd64"
-      sha256 "691f4e65e331474e5a3538eb1feef6598f55a43dfc36b3d8e36b5bda66388b53"
+      url "https://github.com/varlatch/varlatch/releases/download/v0.64.0/varlatch-0.64.0-linux-amd64"
+      sha256 "685c3b98f79e944a9229fff7d0ffe9e574a9b82d3f68a7919c811607c5ef587d"
     end
   end
 
