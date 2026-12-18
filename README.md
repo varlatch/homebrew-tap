@@ -1,36 +1,27 @@
 # Varlatch Homebrew tap
 
-Homebrew formulae for [Varlatch](https://varlatch.com), the self-host-first
+Homebrew formula and cask for [Varlatch](https://varlatch.com), the self-host-first
 secrets and configuration manager.
 
-| Formula | What it installs |
+| Name | What it installs |
 | --- | --- |
-| `varlatch` | The `varlatch` CLI, one native binary for your Mac or Linux machine |
-| `varlatch-menubar` | [Varlatch for macOS](https://github.com/varlatch/macos-menubar), your sessions in the menu bar, with the CLI |
+| `varlatch` (formula) | The `varlatch` CLI, one native binary for your Mac or Linux machine |
+| `varlatch-menubar` (cask) | [Varlatch for macOS](https://github.com/varlatch/macos-menubar), your sessions in the menu bar, with the CLI |
 
 ## Install
 
 The menu bar app, with the CLI:
 
 ```bash
-brew install varlatch/tap/varlatch varlatch/tap/varlatch-menubar
-mkdir -p ~/Applications
-ln -sfn "$(brew --prefix)/opt/varlatch-menubar/Varlatch.app" ~/Applications/Varlatch.app
-open ~/Applications/Varlatch.app
+brew trust varlatch/tap
+brew install --cask varlatch/tap/varlatch-menubar
+open /Applications/Varlatch.app
 ```
 
-Homebrew loads formulae from a tap like this one only once you trust them,
-and installing a formula by its full name trusts it. The app needs the CLI,
-so name both; `brew install varlatch/tap/varlatch-menubar` alone stops at
-"Refusing to load formula varlatch/tap/varlatch from untrusted tap". To
-trust every formula in this tap instead, run `brew trust varlatch/tap`
-first.
-
-Homebrew builds the app from source on your Mac with Apple's Command Line
-Tools (Xcode is not needed), so it opens without a Gatekeeper prompt.
-Homebrew cannot write to `/Applications`; the link in `~/Applications`
-makes the app show in Finder, Spotlight, and Launchpad, and follows
-upgrades. Needs macOS 13 or newer.
+Homebrew loads formulae and casks from a tap like this one only once you
+trust it. The app is the one from its
+[release page](https://github.com/varlatch/macos-menubar/releases), signed
+with Apple Developer ID and notarized by Apple. Needs macOS 13 or newer.
 
 Only the CLI:
 
@@ -55,8 +46,24 @@ brew update
 brew upgrade varlatch varlatch-menubar
 ```
 
-The app (0.2.0 and newer) notices the upgrade and offers to restart into
-the new version. With 0.1.0 still running, quit it and open it again once.
+Homebrew quits a running app and opens the new version.
+
+### The app from 0.5.0 or older
+
+Until 0.5.0 the app was a formula that Homebrew compiled on your Mac. It is a
+cask now. If you trust the whole tap, `brew update` installs the cask for you;
+otherwise it tells you to do it yourself. Either way, finish with:
+
+```bash
+brew trust varlatch/tap
+brew install --cask varlatch/tap/varlatch-menubar
+open /Applications/Varlatch.app
+brew uninstall --formula varlatch-menubar
+```
+
+Opening the new app once makes it take over: it quits the old copy, removes
+the old link in `~/Applications` and the old LaunchAgent, and keeps your
+settings and sign-ins.
 
 Homebrew owns the installed files, so a Homebrew CLI refuses
 `varlatch self-update` and points you to `brew upgrade varlatch` instead.
@@ -66,8 +73,8 @@ Homebrew owns the installed files, so a Homebrew CLI refuses
 Turn off **Open at login** in the app's Settings first, quit it, then:
 
 ```bash
-brew uninstall varlatch-menubar varlatch
-rm ~/Applications/Varlatch.app
+brew uninstall --cask varlatch-menubar
+brew uninstall varlatch
 brew untap varlatch/tap
 ```
 
@@ -75,7 +82,7 @@ Uninstalling leaves your sign-ins in `~/.config/varlatch/`. Run
 `varlatch logout --server <url>` first to revoke a credential on its
 server, or delete that directory to forget them locally.
 
-## Maintaining the formulae
+## Maintaining the tap
 
 ### A new Varlatch release
 
@@ -133,24 +140,25 @@ To bump by hand, or to redo what the workflow does, for version `X.Y.Z`:
 
 ### A new release of the menu bar app
 
-Once CI has passed on the commit and `vX.Y.Z` is tagged and released in
-[varlatch/macos-menubar](https://github.com/varlatch/macos-menubar/releases):
+Once the release workflow of
+[varlatch/macos-menubar](https://github.com/varlatch/macos-menubar/releases)
+has published `vX.Y.Z` and its last job has passed:
 
-1. Hash the tag's source tarball:
+1. Take the disk image's hash from the release:
 
    ```bash
-   curl -fsSL https://github.com/varlatch/macos-menubar/archive/refs/tags/vX.Y.Z.tar.gz | shasum -a 256
+   curl -fsSL https://github.com/varlatch/macos-menubar/releases/download/vX.Y.Z/SHA256SUMS
    ```
 
-2. On a branch, set `url` in `Formula/varlatch-menubar.rb` to the new tag
-   and `sha256` to that hash.
+2. On a branch, set `version` and `sha256` in `Casks/varlatch-menubar.rb`.
 
-3. Check it as above (`brew style`, `brew audit --strict --online`,
-   `brew reinstall --build-from-source varlatch/tap/varlatch-menubar`,
-   `brew test`), open a pull request, and merge once CI passes.
+3. Check it with this checkout as the tap
+   (`brew audit --strict --online --cask varlatch/tap/varlatch-menubar`),
+   open a pull request, and merge once CI passes. CI also checks Apple's
+   signature, our Team ID and the notarization of the installed app.
 
-`brew install --HEAD varlatch/tap/varlatch-menubar` builds the latest
-`main` instead, for trying unreleased changes.
+[`tap_migrations.json`](tap_migrations.json) is what moves people from the old
+formula to the cask. Keep it.
 
 ### Working on a checkout
 

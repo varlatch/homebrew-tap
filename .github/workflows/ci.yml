@@ -27,32 +27,34 @@ jobs:
         with:
           # Strings because numeric 0 is falsy in GitHub Actions expressions.
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
-      # On pull requests that only touch Formula/*.rb, audit and build only
-      # those changed formulae (avoiding an 8-minute Swift source build on
-      # varlatch CLI bumps). Push to main, workflow_dispatch, and workflow or
-      # non-formula changes test every formula.
-      - name: Select formulae to test
+      # On pull requests that only touch Formula/*.rb or Casks/*.rb, test only
+      # what changed. Push to main, workflow_dispatch, and any other change
+      # test everything.
+      - name: Select formulae and casks to test
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          all=$(find Formula -maxdepth 1 -name '*.rb' | sort)
+          all=$(find Formula Casks -maxdepth 1 -name '*.rb' | sort)
           selected="$all"
           if [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
             changed=$(git diff --name-only "$BASE...HEAD")
-            non_formula=$(printf '%s\n' "$changed" | grep -v '^Formula/.*\.rb$' || true)
-            if [ -n "$changed" ] && [ -z "$non_formula" ]; then
+            other=$(printf '%s\n' "$changed" | grep -Ev '^(Formula|Casks)/.*\.rb$' || true)
+            if [ -n "$changed" ] && [ -z "$other" ]; then
               present=$(printf '%s\n' "$changed" | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done | sort)
               if [ -n "$present" ]; then
                 selected="$present"
               fi
             fi
           fi
-          echo "Testing formulae:"
+          echo "Testing:"
           echo "$selected"
           {
             echo "FORMULAE<<EOF"
-            echo "$selected"
+            grep '^Formula/' <<< "$selected" || true
+            echo "EOF"
+            echo "CASKS<<EOF"
+            grep '^Casks/' <<< "$selected" || true
             echo "EOF"
           } >> "$GITHUB_ENV"
       # Homebrew reads a prerelease's file name (varlatch-0.50.0-rc.1-...)
@@ -88,8 +90,14 @@ jobs:
         run: |
           while IFS= read -r f; do
             [ -n "$f" ] || continue
-            brew audit --strict --online "varlatch/tap/$(basename "$f" .rb)"
+            brew audit --strict --online --formula "varlatch/tap/$(basename "$f" .rb)"
           done <<< "$FORMULAE"
+          # Not livecheck_version: a newer app release would otherwise fail
+          # every run here, CLI bumps included, until the cask follows.
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            brew audit --strict --online --except=livecheck_version --cask "varlatch/tap/$(basename "$f" .rb)"
+          done <<< "$CASKS"
       - name: Install from source
         run: |
           while IFS= read -r f; do
@@ -102,3 +110,19 @@ jobs:
             [ -n "$f" ] || continue
             brew test "varlatch/tap/$(basename "$f" .rb)"
           done <<< "$FORMULAE"
+      # The app Homebrew put in /Applications is the one varlatch/macos-menubar
+      # released: our Developer ID team, notarized, with a ticket stapled.
+      - name: Install the casks
+        env:
+          TEAM_ID: "2S65PHTWUR"
+        run: |
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            cask=$(basename "$f" .rb)
+            brew install --cask "varlatch/tap/$cask"
+            codesign --verify --strict --deep -R="anchor apple generic and certificate leaf[subject.OU] = \"$TEAM_ID\"" /Applications/Varlatch.app
+            xcrun stapler validate /Applications/Varlatch.app
+            spctl --assess --type execute --verbose=2 /Applications/Varlatch.app
+            brew uninstall --cask "$cask"
+            [ ! -e /Applications/Varlatch.app ]
+          done <<< "$CASKS"
