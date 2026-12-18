@@ -2,8 +2,7 @@ cask "varlatch-menubar" do
   version "0.6.0"
   sha256 "478d59d76b4bfc9829a31bb18a7beff629ed58f2601757781dd0ca6475528ac0"
 
-  url "https://github.com/varlatch/macos-menubar/releases/download/v#{version}/Varlatch-#{version}.dmg",
-      verified: "github.com/varlatch/macos-menubar/"
+  url "https://github.com/varlatch/macos-menubar/releases/download/v#{version}/Varlatch-#{version}.dmg"
   name "Varlatch"
   desc "Varlatch sessions in the menu bar"
   homepage "https://varlatch.com/"

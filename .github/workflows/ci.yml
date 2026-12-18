@@ -87,6 +87,10 @@ jobs:
       - name: brew style
         run: brew style varlatch/tap
       - name: brew audit
+        env:
+          # --online asks GitHub's API about the release; without a token
+          # that shares the runner's anonymous limit of 60 an hour.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           while IFS= read -r f; do
             [ -n "$f" ] || continue
