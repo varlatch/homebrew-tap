@@ -4,7 +4,7 @@ on:
   # Not for a change to the CLI formula alone, which is what bump-varlatch.yml
   # proposes: GitHub holds the pull_request run of a pull request that a
   # workflow opened until somebody approves it, and that blocks the merge.
-  # The run that bump-varlatch.yml starts itself puts the same check on the commit.
+  # The run that bump-varlatch.yml starts itself reports its result instead.
   pull_request:
     paths-ignore: [Formula/varlatch.rb]
   push:
@@ -135,3 +135,26 @@ jobs:
             brew uninstall --cask "$cask"
             [ ! -e /Applications/Varlatch.app ]
           done <<< "$CASKS"
+
+  # GitHub does not count a workflow_dispatch run's checks for the pull request
+  # of its commit. A commit status does count: this one carries the result of
+  # the test job above, under the name that the ruleset on main requires.
+  report:
+    needs: test
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Report the result on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.test.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=failure
+          if [ "$RESULT" = success ]; then state=success; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state="$state" -f context=test -f target_url="$RUN_URL" \
+            -f description="CI, started by hand or by the bump: $RESULT"
