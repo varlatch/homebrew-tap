@@ -64,7 +64,7 @@ jobs:
               # A scheduled run's failure notifies the maintainers; a failed
               # check on the pull request alone notifies nobody.
               failed=$(gh pr list --head "$branch" --state open --json statusCheckRollup \
-                --jq '[.[0].statusCheckRollup[]? | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "CANCELLED")] | length')
+                --jq '[.[0].statusCheckRollup[]? | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "CANCELLED" or .state == "FAILURE" or .state == "ERROR")] | length')
               if [ "$failed" != 0 ]; then
                 echo "::error::CI failed on the pull request for varlatch $latest, so it is not merged."
                 exit 1
@@ -176,7 +176,7 @@ jobs:
           )")
 
           # ci.yml has no pull_request run for a change to this formula alone,
-          # so start it here: the check lands on the same commit, where the
-          # ruleset on main requires it before merging.
+          # so start it here: it reports its result on the same commit, where
+          # the ruleset on main requires it before merging.
           gh workflow run ci.yml --ref "$BRANCH"
           gh pr merge "$url" --auto --squash
