@@ -93,8 +93,8 @@ that bumps `Formula/varlatch.rb`, and merges it once CI passes.
 
 - **To skip a release,** close its pull request. It is not opened again, and
   the next release gets its own.
-- **When CI fails,** the pull request stays open and the scheduled run fails
-  until a newer release replaces it or someone deals with it.
+- **When CI fails or something else blocks the merge,** the pull request stays
+  open and the scheduled run fails until a newer release replaces it or someone deals with it.
 - **After 60 days without a commit,** GitHub turns off scheduled workflows in a
   public repository. Turn it back on in the Actions tab; releases normally
   keep this from happening.
@@ -135,8 +135,9 @@ To bump by hand, or to redo what the workflow does, for version `X.Y.Z`:
    brew test varlatch/tap/varlatch
    ```
 
-5. Open a pull request. CI runs the same checks on a macOS runner; merge
-   once it passes.
+5. Open a pull request and start CI on its branch, because a change to this
+   formula alone doesn't start it: `gh workflow run ci.yml --ref <branch>`. It
+   runs the same checks on a macOS runner; merge once it passes.
 
 ### A new release of the menu bar app
 

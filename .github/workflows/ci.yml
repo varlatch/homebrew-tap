@@ -1,10 +1,15 @@
 name: CI
 
 on:
+  # Not for a change to the CLI formula alone, which is what bump-varlatch.yml
+  # proposes: GitHub holds the pull_request run of a pull request that a
+  # workflow opened until somebody approves it, and that blocks the merge.
+  # The run that bump-varlatch.yml starts itself puts the same check on the commit.
   pull_request:
+    paths-ignore: [Formula/varlatch.rb]
   push:
     branches: [main]
-  # Started by bump-varlatch.yml: its pull requests trigger no pull_request run.
+  # Started by bump-varlatch.yml, or by hand for a bump made by hand.
   workflow_dispatch:
 
 permissions:
