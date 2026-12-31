@@ -1,6 +1,6 @@
 cask "varlatch-menubar" do
-  version "0.6.1"
-  sha256 "a9d29ae186ad93a962c98c22f770f12eea7fd2bd8691577964e6c985071df4ee"
+  version "0.7.0"
+  sha256 "e1646812ba818b6ee1874280c4fda339d24988ccf3e958f16b2f9858f5766978"
 
   url "https://github.com/varlatch/macos-menubar/releases/download/v#{version}/Varlatch-#{version}.dmg"
   name "Varlatch"
